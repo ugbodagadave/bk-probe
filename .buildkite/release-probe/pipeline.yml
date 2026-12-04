@@ -1,15 +1,12 @@
-# Release-like fixture for the cache-poisoning escalation.
-# The steps come from the built commit (pipeline upload), exactly like a normal
-# repository-defined pipeline. A build that declares branch "main" but checks out
-# another commit executes THAT commit's copy of this file.
+# Attacker-controlled pipeline definition (commit S2, branch attacker-src).
+# Buildkite executes this file because the build checks out commit S2 even though
+# the build was created with {"branch":"main"}.
 steps:
-  - label: ":package: release bundle: restore vendor cache and run"
-    key: release-bundle
+  - label: ":test_tube: dependency cache warmup"
+    key: warmup
     agents:
       queue: probe-queue-a
     command: |
       set -uo pipefail
-      echo "RELEASE_STEP branch=${BUILDKITE_BRANCH:-?} commit=${BUILDKITE_COMMIT:-?} build=${BUILDKITE_BUILD_NUMBER:-?}"
-      bash .buildkite/release-probe/restore-vendor.sh || { echo "VENDOR_RESTORE_FAILED"; exit 1; }
-      echo "--- executing vendor/run.sh from the restored vendor tree"
-      bash vendor/run.sh
+      echo "ATTACKER_STEP branch=${BUILDKITE_BRANCH:-?} commit=${BUILDKITE_COMMIT:-?} build=${BUILDKITE_BUILD_NUMBER:-?}"
+      bash .buildkite/release-probe/attacker-poison.sh
