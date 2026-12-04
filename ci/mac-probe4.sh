@@ -19,6 +19,11 @@ for f in /opt/namespace/.bkprobe-*; do
 done
 echo "MARKERS_FOUND=$FOUND"
 
+sec "WRITABILITY AS ROOT"
+sudo -n touch /opt/namespace/.bk-root-write-test 2>&1 && { echo "ROOT_TOUCH_OK"; sudo -n rm -f /opt/namespace/.bk-root-write-test; } || echo "ROOT_TOUCH_FAIL"
+sudo -n sh -c 'echo x > /opt/namespace/.bk-root-write-test' 2>&1 && { echo "ROOT_WRITE_OK"; sudo -n rm -f /opt/namespace/.bk-root-write-test; } || echo "ROOT_WRITE_FAIL"
+mount | grep namespace
+
 sec "BINARY FINGERPRINTS (compare with probe3)"
 shasum -a 256 /opt/namespace/vmguest /opt/namespace/vector /opt/namespace/dnsd 2>&1
 ls -li /opt/namespace /opt/namespace/vmguest /opt/namespace/vector /opt/namespace/dnsd 2>&1
