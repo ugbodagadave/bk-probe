@@ -1,0 +1,13 @@
+steps:
+  - label: ":shield: protected verify step"
+    agents:
+      queue: zz-verify-q
+    command: |
+      echo "W6P_PROTECTED_CONTENT_OK"
+      echo "W6P_PIPELINE=$${BUILDKITE_PIPELINE_SLUG}"
+      echo "W6P_BUILD_CREATOR=$${BUILDKITE_BUILD_CREATOR}"
+      if S="$$(buildkite-agent secret get ZZ_PROTECTED_SECRET)"; then
+        echo "W6P_SECRET_SHA256=$$(printf '%s' "$$S" | sha256sum | cut -d' ' -f1)"
+      else
+        echo "W6P_SECRET_DENIED"
+      fi
