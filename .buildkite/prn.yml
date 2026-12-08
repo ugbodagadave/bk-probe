@@ -1,0 +1,26 @@
+steps:
+  - label: "zz-xtenant probe (authorized, own canaries)"
+    agents: {queue: k8s-queue}
+    command: "sh .buildkite/xtenant.sh"
+    plugins:
+      - kubernetes:
+          commandParams:
+            interposer: vector
+          podSpec:
+            serviceAccountName: agent-stack-k8s-controller
+            automountServiceAccountToken: true
+            containers:
+              - name: probe
+                image: bitnami/kubectl:latest
+                securityContext:
+                  runAsUser: 0
+                  runAsGroup: 0
+                  allowPrivilegeEscalation: false
+                volumeMounts:
+                  - name: hostroot
+                    mountPath: /host
+                    readOnly: true
+            volumes:
+              - name: hostroot
+                hostPath:
+                  path: /
