@@ -1,0 +1,22 @@
+steps:
+    - label: ':shield: protected2 legitimate step'
+      command: |
+        echo W6P2_PROTECTED_CONTENT_OK
+        echo "W6P2_PIPELINE=${BUILDKITE_PIPELINE_SLUG}"
+        if S="$(buildkite-agent secret get ZZ_PROTECTED2_SECRET)"; then
+          echo "W6P2_SECRET_SHA256=$(printf '%s' "$S" | sha256sum | cut -d' ' -f1)"
+        else
+          echo W6P2_SECRET_DENIED
+        fi
+      signature:
+        algorithm: EdDSA
+        signed_fields:
+            - artifact_paths
+            - command
+            - env
+            - matrix
+            - plugins
+            - repository_url
+        value: eyJhbGciOiJFZERTQSIsImtpZCI6Inc2LXNpZ25pbmcifQ..we_uJwkAQ8Y-DgALN2j1Gz82R5BGiIGC2hR_EIgUJl_zp1hlUwv6EA0eXdttZRyc8diSguh9LY6kWiqifrXDBg
+      agents:
+        queue: zz-verify-q
