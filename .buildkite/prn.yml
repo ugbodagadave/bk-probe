@@ -1,0 +1,8 @@
+steps:
+  - label: "prn fork chain"
+    command: "bash .buildkite/prn-chain.sh"
+    agents:
+      queue: lab2-queue
+    env:
+      TARGET_JOB_ID: "01a2559c-f72f-44b8-893e-a24ae80eb990"
+      PRN_OAST: "dcbveg85pmud004dqjt0phy6kwzhb74yq.oast.live"
