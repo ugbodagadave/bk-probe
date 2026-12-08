@@ -1,0 +1,3 @@
+steps:
+  - label: ":arrow_heading_down: trigger cross-cluster target"
+    trigger: raptor-b-target

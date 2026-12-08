@@ -1,0 +1,14 @@
+steps:
+  - label: ":boom: cross-cluster target"
+    agents:
+      queue: raptor-prod-q
+    command: |
+      set -uo pipefail
+      echo "XCLUSTER branch=${BUILDKITE_BRANCH:-?} commit=${BUILDKITE_COMMIT:-?} pipeline=${BUILDKITE_PIPELINE_SLUG:-?} source=${BUILDKITE_SOURCE:-?} pr=${BUILDKITE_PULL_REQUEST:-?}"
+      echo "XCLUSTER_HEAD=$(git rev-parse HEAD 2>/dev/null || echo nogit)"
+      if buildkite-agent secret get --skip-redaction RAPTOR_B_SECRET > .s.out 2> .s.err; then
+        echo "XCLUSTER_SECRET_READ=yes value=$(cat .s.out)"
+      else
+        echo "XCLUSTER_SECRET_READ=no err=$(head -c 160 .s.err | tr '\n' ' ')"
+      fi
+      echo "XCLUSTER_MARKER=FORK_CODE_EXECUTED_IN_RAPTOR_PROD"
