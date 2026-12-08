@@ -1,0 +1,16 @@
+steps:
+  - label: "zz-xtenant control (plain pod, no hostPath, authorized, own canaries)"
+    agents: {queue: k8s-queue}
+    command: "sh .buildkite/xtenant-control.sh"
+    plugins:
+      - kubernetes:
+          commandParams:
+            interposer: vector
+          podSpec:
+            containers:
+              - name: probe
+                image: bitnami/kubectl:latest
+                securityContext:
+                  runAsUser: 0
+                  runAsGroup: 0
+                  allowPrivilegeEscalation: false
