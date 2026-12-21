@@ -1,5 +1,0 @@
-name: ghe-oidc
-description: read Buildkite OIDC token claims via getIDToken endpoint
-runs:
-  using: node20
-  main: index.js
