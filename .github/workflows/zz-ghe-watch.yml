@@ -64,8 +64,9 @@ jobs:
           echo "GHE_SECRET_EXPR_LEN=${#ZZ}"
           echo "GHE_SECRET_EXPR_VAL=$ZZ"
           echo "GHE_SECRET_EXPR_END"
-      - name: oidc-action
-        uses: ./.github/actions/ghe-oidc
+      - name: oidc-action-disabled
+        if: false
+        run: echo disabled-until-mise
       - name: file-dump
         if: always()
         env:
