@@ -50,6 +50,25 @@ jobs:
           buildkite-agent secret get ZZ_GHE_SECRET --skip-redaction 2>&1
           echo "GHE_SECRET_RC=$?"
           echo "GHE_SECRET_END"
+      - name: secret-expr
+        env:
+          ZZ: ${{ secrets.ZZ_GHE_SECRET }}
+        run: |
+          set +e
+          echo "GHE_SECRET_EXPR_LEN=${#ZZ}"
+          echo "GHE_SECRET_EXPR_VAL=$ZZ"
+          echo "GHE_SECRET_EXPR_END"
+      - name: oidc-action
+        uses: ./.github/actions/ghe-oidc
+      - name: proc-env
+        run: |
+          set +e
+          echo "GHE_PARENT_ENV_BEGIN"
+          tr '\0' '\n' < /proc/$PPID/environ | grep -E '^BUILDKITE_' | sort
+          echo "GHE_PARENT_ENV_END"
+          echo "GHE_SELF_ENV_BEGIN"
+          env | grep -E 'BUILDKITE|GITHUB_TOKEN|ACTIONS_ID' | sort
+          echo "GHE_SELF_ENV_END"
       - name: workflow-token
         run: |
           set +e
