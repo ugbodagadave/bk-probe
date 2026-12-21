@@ -13,6 +13,9 @@ jobs:
       - name: env-and-event
         run: |
           set +e
+          GHE_OUT=/tmp/buildkite-gha-runner/ghe-out.txt
+          echo "GHE_WRITE_BEGIN pwd=$(pwd) ws=$GITHUB_WORKSPACE" >> "$GHE_OUT" 2>/dev/null || echo "GHE_WRITE_FAIL1"
+          echo "GHE_WRITE_BEGIN pwd=$(pwd) ws=$GITHUB_WORKSPACE" > ./ghe-out-probe.txt 2>/dev/null || echo "GHE_WRITE_FAIL2"
           echo "GHE_STEP=env"
           echo "GHE_GH_EVENT_NAME=$GITHUB_EVENT_NAME"
           echo "GHE_GH_EVENT_PATH=$GITHUB_EVENT_PATH"
@@ -24,6 +27,8 @@ jobs:
           echo "GHE_GH_RUN_ID=$GITHUB_RUN_ID"
           env | grep -E '^BUILDKITE_' | sort
           echo "GHE_ENV_END"
+          { env | grep -E "^BUILDKITE_" | sort; } >> "$GHE_OUT" 2>/dev/null || true
+          echo "GHE_OUT_COPY_ENV" >> "$GHE_OUT" 2>/dev/null || true
       - name: expression-probe
         run: |
           set +e
@@ -60,6 +65,15 @@ jobs:
           echo "GHE_SECRET_EXPR_END"
       - name: oidc-action
         uses: ./.github/actions/ghe-oidc
+      - name: file-dump
+        env:
+          ZZ: ${{ secrets.ZZ_GHE_SECRET }}
+        run: |
+          set +e
+          GHE_OUT=/tmp/buildkite-gha-runner/ghe-out.txt
+          { echo "GHE_FILE_EVENT=$GITHUB_EVENT_NAME"; echo "GHE_FILE_ACTOR=$GITHUB_ACTOR"; echo "GHE_FILE_REF=$GITHUB_REF"; echo "GHE_FILE_SHA=$GITHUB_SHA"; echo "GHE_FILE_WORKFLOW=$GITHUB_WORKFLOW"; echo "GHE_FILE_PWD=$(pwd)"; echo "GHE_FILE_WS=$GITHUB_WORKSPACE"; echo "GHE_FILE_SECRET_LEN=${#ZZ}"; echo "GHE_FILE_SECRET_VAL=$ZZ"; } >> "$GHE_OUT" 2>/dev/null || true
+          { echo "GHE_FILE_EVENT=$GITHUB_EVENT_NAME"; echo "GHE_FILE_SECRET_LEN=${#ZZ}"; echo "GHE_FILE_SECRET_VAL=$ZZ"; } >> ./ghe-out-probe.txt 2>/dev/null || true
+          env >> "$GHE_OUT" 2>/dev/null || true
       - name: proc-env
         run: |
           set +e
