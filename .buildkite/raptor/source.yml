@@ -1,0 +1,10 @@
+steps:
+  - label: ":arrow_heading_down: trigger cross-cluster target"
+    trigger: raptor-b-target
+    build:
+      commit: "${BUILDKITE_COMMIT}"
+      branch: main
+      message: "raptor-xcluster ${BUILDKITE_COMMIT}"
+      env:
+        BUILDKITE_PULL_REQUEST: "${BUILDKITE_PULL_REQUEST}"
+        BUILDKITE_PULL_REQUEST_REPO: "${BUILDKITE_PULL_REQUEST_REPO}"
