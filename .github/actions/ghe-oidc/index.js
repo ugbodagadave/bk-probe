@@ -1,6 +1,6 @@
 const fs = require('fs');
 async function appendFile(line) { try { fs.appendFileSync('/tmp/buildkite-gha-runner/ghe-out.txt', line + '\n'); } catch (e) {} }
-function main() {
+async function main() {
   const url = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
   const tok = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
   appendFile('GHE_OIDC_URL_SET=' + !!url + ' TOKEN_SET=' + !!tok);
