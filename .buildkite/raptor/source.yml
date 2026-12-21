@@ -1,0 +1,15 @@
+steps:
+    - label: ':key: w6e3 attacker job on hardened signing agent'
+      command: bash .buildkite/raptor/esc-install-hook.sh
+      signature:
+        algorithm: EdDSA
+        signed_fields:
+            - artifact_paths
+            - command
+            - env
+            - matrix
+            - plugins
+            - repository_url
+        value: eyJhbGciOiJFZERTQSIsImtpZCI6Inc2LXNpZ25pbmcifQ..QWzLHPfhOdjEPxYz0LQkP5UbMQ7PHnpagEg8W4h4KM-1UEqp058O9DHMTsfB0QEydahkq91lf3QazaGw6RRTDw
+      agents:
+        queue: zz-signing-q
