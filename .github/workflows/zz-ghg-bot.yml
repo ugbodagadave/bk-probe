@@ -1,0 +1,61 @@
+name: zz-ghg-bot
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        required: true
+        type: string
+      kind:
+        required: true
+        type: string
+      body:
+        required: true
+        type: string
+      review_event:
+        required: false
+        type: string
+        default: APPROVE
+      path:
+        required: false
+        type: string
+        default: README.md
+      line:
+        required: false
+        type: string
+        default: "1"
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+jobs:
+  act:
+    runs-on: ubuntu-latest
+    steps:
+      - name: act as github-actions bot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ inputs.pr }}
+          KIND: ${{ inputs.kind }}
+          BODY: ${{ inputs.body }}
+          REV: ${{ inputs.review_event }}
+          PATHF: ${{ inputs.path }}
+          LINEN: ${{ inputs.line }}
+        run: |
+          set -e
+          echo "actor=${GITHUB_ACTOR} kind=$KIND pr=$PR"
+          case "$KIND" in
+            comment)
+              jq -n --arg b "$BODY" '{body:$b}' | gh api -X POST "repos/ugbodagadave/bk-probe/issues/$PR/comments" --input -
+              ;;
+            review)
+              jq -n --arg b "$BODY" --arg e "$REV" '{body:$b,event:$e}' | gh api -X POST "repos/ugbodagadave/bk-probe/pulls/$PR/reviews" --input -
+              ;;
+            review_comment)
+              jq -n --arg b "$BODY" --arg p "$PATHF" --argjson l "$LINEN" '{body:$b,path:$p,line:$l,side:"RIGHT"}' | gh api -X POST "repos/ugbodagadave/bk-probe/pulls/$PR/comments" --input -
+              ;;
+            pr)
+              jq -n --arg b "$BODY" '{body:$b}' | gh api -X POST "repos/ugbodagadave/bk-probe/pulls" --input -
+              ;;
+            *)
+              echo "unknown kind"; exit 1;;
+          esac
